@@ -18,6 +18,9 @@ const aiInput = document.getElementById("aiInput");
 const aiSendBtn = document.getElementById("aiSendBtn");
 const aiBackBtn = document.getElementById("aiBackBtn");
 const aiHistory = document.getElementById("aiHistory");
+const aiHistoryCol = document.getElementById("aiHistoryCol");
+const aiHistorySearch = document.getElementById("aiHistorySearch");
+const aiToggleHistoryBtn = document.getElementById("aiToggleHistoryBtn");
 const AI_API_URL = "https://ihu.layero.app/api/chat";
 
 // ============ НАСТРОЙКИ ============
@@ -223,12 +226,16 @@ document.querySelectorAll(".modal-overlay").forEach((overlay) => {
 // ============ ИИ-ПОМОЩНИК ============
 let aiChats = [];
 let currentAiChatId = null;
+let aiHistoryFilter = "";
 
 function loadAiChats() {
   try { aiChats = JSON.parse(localStorage.getItem("oge_ai_chats")) || []; } catch (e) { aiChats = []; }
   if (!aiChats.length) {
     aiChats = [{ id: Date.now().toString(), messages: [] }];
     saveAiChats();
+  }
+  if (!currentAiChatId || !aiChats.some(c => c.id === currentAiChatId)) {
+    currentAiChatId = aiChats[0].id;
   }
 }
 function saveAiChats() { localStorage.setItem("oge_ai_chats", JSON.stringify(aiChats)); }
@@ -239,23 +246,65 @@ function getCurrentAiChat() {
 
 function renderAiHistory() {
   aiHistory.innerHTML = "";
-  aiChats.forEach(chat => {
+  const q = aiHistoryFilter.trim().toLowerCase();
+
+  const filtered = aiChats.filter(chat => {
+    if (!q) return true;
+    const firstUser = chat.messages.find(m => m.role === "user");
+    const title = firstUser ? firstUser.content.toLowerCase() : "новый чат";
+    return title.includes(q);
+  });
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "font-size:12px; color:var(--text-muted); padding:6px 4px;";
+    empty.textContent = "Ничего не найдено";
+    aiHistory.appendChild(empty);
+  }
+
+  filtered.forEach(chat => {
     const item = document.createElement("div");
     item.className = "ai-history-item" + (chat.id === currentAiChatId ? " active" : "");
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "ai-history-item-text";
     const firstUser = chat.messages.find(m => m.role === "user");
-    item.textContent = firstUser ? firstUser.content.slice(0, 24) : "Новый чат";
-    item.title = firstUser ? firstUser.content : "Новый чат";
+    textSpan.textContent = firstUser ? firstUser.content : "Новый чат";
+    textSpan.title = firstUser ? firstUser.content : "Новый чат";
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "ai-history-delete-btn";
+    delBtn.innerHTML = "🗑";
+    delBtn.title = "Удалить чат";
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!confirm("Удалить этот чат?")) return;
+      aiChats = aiChats.filter(c => c.id !== chat.id);
+      if (!aiChats.length) {
+        aiChats = [{ id: Date.now().toString(), messages: [] }];
+      }
+      if (!aiChats.some(c => c.id === currentAiChatId)) {
+        currentAiChatId = aiChats[0].id;
+      }
+      saveAiChats();
+      renderAiHistory();
+      renderAiMessages();
+    });
+
+    item.appendChild(textSpan);
+    item.appendChild(delBtn);
+
     item.addEventListener("click", () => {
       currentAiChatId = chat.id;
       renderAiHistory();
       renderAiMessages();
     });
+
     aiHistory.appendChild(item);
   });
-  const newBtn = document.createElement("div");
-  newBtn.className = "ai-history-item";
-  newBtn.style.color = "var(--neon-blue)";
-  newBtn.style.fontWeight = "600";
+
+  const newBtn = document.createElement("button");
+  newBtn.className = "ai-new-chat-btn";
   newBtn.textContent = "+ Новый чат";
   newBtn.addEventListener("click", () => {
     const chat = { id: Date.now().toString(), messages: [] };
@@ -287,7 +336,6 @@ function showAiPanel() {
   document.body.classList.add("ai-mode");
   document.body.classList.add("topic-open");
   loadAiChats();
-  if (!currentAiChatId) currentAiChatId = aiChats[0].id;
   renderAiHistory();
   renderAiMessages();
   aiInput.focus();
@@ -305,6 +353,15 @@ aiBtn.addEventListener("click", () => {
   else showAiPanel();
 });
 aiBackBtn.addEventListener("click", hideAiPanel);
+
+aiHistorySearch.addEventListener("input", () => {
+  aiHistoryFilter = aiHistorySearch.value;
+  renderAiHistory();
+});
+
+aiToggleHistoryBtn.addEventListener("click", () => {
+  aiHistoryCol.classList.toggle("hidden");
+});
 
 function appendAiMessage(role, text) {
   const div = document.createElement("div");
@@ -332,7 +389,7 @@ async function sendAiMessage() {
   loading.classList.add("ai-typing");
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 25000);
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
 
   try {
     const response = await fetch(AI_API_URL, {
@@ -345,12 +402,22 @@ async function sendAiMessage() {
 
     if (!response.ok) {
       let errText = "Ошибка сервера: " + response.status;
-      try { const errJson = await response.json(); if (errJson.error) errText = errJson.error; } catch (e) {}
+      if (response.status === 503) {
+        errText = "Сервер ИИ временно перегружен (503). Подождите пару секунд и попробуйте снова.";
+      } else if (response.status === 429) {
+        errText = "Слишком много запросов. Подождите немного.";
+      } else {
+        try {
+          const errJson = await response.json();
+          if (errJson.error) errText = errJson.error;
+        } catch (e) {}
+      }
       loading.remove();
       const err = appendAiMessage("ai", errText);
       err.classList.add("error");
       chat.messages.push({ role: "ai", content: errText });
       saveAiChats();
+      renderAiHistory();
       return;
     }
 
@@ -361,6 +428,7 @@ async function sendAiMessage() {
       chat.messages.push({ role: "ai", content: data.reply });
       saveAiChats();
       appendAiMessage("ai", data.reply);
+      renderAiHistory();
     } else {
       const msg = "Ошибка: " + (data.error || "Неизвестно");
       const err = appendAiMessage("ai", msg);
