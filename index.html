@@ -33,6 +33,125 @@
       </p>
     </div>
 
+    <!-- ИИ-режим: история слева, чат по центру, ввод снизу -->
+    <div class="ai-panel" id="aiPanel" style="display:none;">
+      <div class="ai-layout">
+        <!-- Кнопка назад + история -->
+        <div class="ai-history-col">
+          <button class="ai-back-btn" id="aiBackBtn" title="Назад к сборнику">← К сборнику</button>
+          <div class="ai-history-title">История</div>
+          <div class="ai-history" id="aiHistory"></div>
+        </div>
+
+        <!-- Основная область чата -->
+        <div class="ai-main-col">
+          <div class="ai-chat" id="aiChat"></div>
+
+          <div class="ai-input-bar">
+            <input type="text" id="aiInput" placeholder="Например: объясни теорему Пифагора..." autocomplete="off" />
+            <button id="aiSendBtn">Спросить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="infoModal">
+    <div class="modal-box info-box">
+      <h2>О проекте</h2>
+      <p><b>Автор:</b> ученик 10 класса</p>
+      <p><b>Telegram для связи:</b> <a href="https://t.me/zn9xwyyyc" target="_blank" class="telegram-link">@zn9xwyyyc</a></p>
+      <p><b>Язык программирования:</b> HTML, CSS, JavaScript</p>
+      <p><b>Хостинг:</b> GitHub Pages</p>
+      <p><b>Назначение:</b> сборник формул и справочной информации для подготовки к ОГЭ (9 класс).</p>
+      <p><b>ИИ-помощник:</b> <a href="https://ihu.layero.app/" target="_blank" class="telegram-link">ihu.layero.app</a></p>
+      <button class="modal-close" data-close="infoModal">Закрыть</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="helpModal">
+    <div class="modal-box info-box">
+      <h2>Помощь</h2>
+      <p><b>С чего начать?</b></p>
+      <ul>
+        <li>Выберите предмет в левом меню.</li>
+        <li>Нажмите на подраздел, чтобы раскрыть темы.</li>
+        <li>Выберите тему — появятся формулы.</li>
+        <li>Нажмите 🤖 — откроется ИИ-помощник.</li>
+      </ul>
+      <button class="modal-close" data-close="helpModal">Закрыть</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-box info-box">
+      <h2>Настройки</h2>
+      <div class="setting-group">
+        <label class="setting-label">Тема оформления</label>
+        <div class="theme-selector">
+          <div class="theme-option" data-theme="light" title="Светлая"><div class="theme-preview light-prev"></div></div>
+          <div class="theme-option" data-theme="dark" title="Темная"><div class="theme-preview dark-prev"></div></div>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label class="setting-label">Цвет акцента</label>
+        <input type="color" id="colorPicker" value="#0033ff" class="color-input">
+      </div>
+      <div class="setting-group">
+        <label class="setting-label">Скругление кнопок: <span id="radiusValue">50</span>%</label>
+        <input type="range" id="radiusSlider" min="0" max="50" value="50" class="range-input">
+      </div>
+      <div class="setting-group">
+        <label class="setting-label">Фон рабочей области</label>
+        <div class="bg-selector">
+          <div class="bg-option active" data-bg="none" title="Без фона"><div class="bg-preview prev-none"></div></div>
+          <div class="bg-option" data-bg="stripes" title="Полосы (Aula)"><div class="bg-preview prev-stripes"></div></div>
+          <div class="bg-option" data-bg="blood" title="Стекает кровь"><div class="bg-preview prev-blood"></div></div>
+          <div class="bg-option" data-bg="rain" title="Дождь"><div class="bg-preview prev-rain"></div></div>
+        </div>
+      </div>
+      <button class="modal-close" data-close="settingsModal" style="margin-top: 15px;">Закрыть</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Формулы ОГЭ — Справочник</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <aside class="sidebar">
+    <button class="side-btn" id="backBtn" title="Назад">←</button>
+    <button class="side-btn" id="aiBtn" title="ИИ-помощник">🤖</button>
+    <button class="side-btn" id="infoBtn" title="Информация">i</button>
+    <button class="side-btn" id="helpBtn" title="Помощь">?</button>
+    <button class="side-btn" id="settingsBtn" title="Настройки">⚙</button>
+  </aside>
+
+  <nav class="subjects-panel" id="subjectsPanel">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Поиск: тема, формула, единица..." />
+    </div>
+    <div id="subjectsList" class="subjects-list"></div>
+  </nav>
+
+  <main class="content-panel" id="contentPanel">
+    <div class="content-inner" id="contentInner">
+      <h1 class="welcome-title">Добро пожаловать!</h1>
+      <p class="welcome-text">
+        Выберите предмет слева и тему, чтобы увидеть формулы, единицы измерения
+        и пояснения. Используйте поиск сверху, чтобы быстро найти нужное.
+      </p>
+    </div>
+
     <div class="ai-panel" id="aiPanel" style="display:none;">
       <h1 class="welcome-title">ИИ-помощник</h1>
       <p class="welcome-text">Задайте вопрос — ИИ объяснит тему, формулу или поможет разобраться.</p>
