@@ -2,7 +2,6 @@
 const subjectsListEl = document.getElementById("subjectsList");
 const contentInnerEl = document.getElementById("contentInner");
 const contentPanel = document.getElementById("contentPanel");
-const subjectsPanel = document.getElementById("subjectsPanel");
 const searchInput = document.getElementById("searchInput");
 const backBtn = document.getElementById("backBtn");
 const infoBtn = document.getElementById("infoBtn");
@@ -146,7 +145,7 @@ function renderSubjects(list) {
 }
 
 function openTopic(subjectName, groupName, topic) {
-  hideAiPanel();
+  if (document.body.classList.contains("ai-mode")) hideAiPanel();
   contentInnerEl.style.display = "";
   contentInnerEl.innerHTML = `
     <div class="topic-content">
@@ -168,7 +167,7 @@ function openTopic(subjectName, groupName, topic) {
 }
 
 backBtn.addEventListener("click", () => {
-  if (aiPanel && aiPanel.style.display === "flex") { hideAiPanel(); return; }
+  if (document.body.classList.contains("ai-mode")) { hideAiPanel(); return; }
   if (document.body.classList.contains("topic-open")) { document.body.classList.remove("topic-open"); return; }
   contentInnerEl.innerHTML = `<h1 class="welcome-title">Добро пожаловать!</h1>
     <p class="welcome-text">Выберите предмет слева и тему, чтобы увидеть формулы, единицы измерения и пояснения.</p>`;
@@ -285,8 +284,7 @@ function renderAiMessages() {
 function showAiPanel() {
   contentInnerEl.style.display = "none";
   aiPanel.style.display = "flex";
-  contentPanel.classList.add("ai-mode");
-  subjectsPanel.style.display = "none";
+  document.body.classList.add("ai-mode");
   document.body.classList.add("topic-open");
   loadAiChats();
   if (!currentAiChatId) currentAiChatId = aiChats[0].id;
@@ -298,13 +296,12 @@ function showAiPanel() {
 function hideAiPanel() {
   aiPanel.style.display = "none";
   contentInnerEl.style.display = "";
-  contentPanel.classList.remove("ai-mode");
-  subjectsPanel.style.display = "";
+  document.body.classList.remove("ai-mode");
   document.body.classList.remove("topic-open");
 }
 
 aiBtn.addEventListener("click", () => {
-  if (aiPanel.style.display === "flex") hideAiPanel();
+  if (document.body.classList.contains("ai-mode")) hideAiPanel();
   else showAiPanel();
 });
 aiBackBtn.addEventListener("click", hideAiPanel);
