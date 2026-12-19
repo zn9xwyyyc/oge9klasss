@@ -38,16 +38,12 @@
         <div class="ai-history-col" id="aiHistoryCol">
           <button class="ai-back-btn" id="aiBackBtn" title="Назад к сборнику">← К сборнику</button>
           <div class="ai-history-title">История</div>
-          <div class="ai-history-search-wrap">
-            <input type="text" id="aiHistorySearch" placeholder="Поиск по истории..." autocomplete="off" />
-          </div>
           <div class="ai-history" id="aiHistory"></div>
         </div>
 
+        <button class="ai-toggle-history-btn" id="aiToggleHistoryBtn" title="Скрыть/показать историю">◀</button>
+
         <div class="ai-main-col">
-          <div class="ai-main-topbar">
-            <button class="ai-toggle-history-btn" id="aiToggleHistoryBtn" title="Скрыть/показать историю">☰ История</button>
-          </div>
           <div class="ai-chat" id="aiChat"></div>
           <div class="ai-input-bar">
             <input type="text" id="aiInput" placeholder="Например: объясни теорему Пифагора..." autocomplete="off" />
@@ -80,8 +76,8 @@
         <li>Нажмите на подраздел, чтобы раскрыть темы.</li>
         <li>Выберите тему — появятся формулы.</li>
         <li>Нажмите 🤖 — откроется ИИ-помощник.</li>
-        <li>В ИИ-режиме слева — история чатов (можно искать и удалять).</li>
-        <li>Кнопка «☰ История» скрывает/показывает колонку истории.</li>
+        <li>В ИИ-режиме слева — история чатов (можно удалять).</li>
+        <li>Стрелка ◀/▶ скрывает и показывает историю.</li>
       </ul>
       <button class="modal-close" data-close="helpModal">Закрыть</button>
     </div>
