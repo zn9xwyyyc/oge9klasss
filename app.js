@@ -19,7 +19,6 @@ const aiSendBtn = document.getElementById("aiSendBtn");
 const aiBackBtn = document.getElementById("aiBackBtn");
 const aiHistory = document.getElementById("aiHistory");
 const aiHistoryCol = document.getElementById("aiHistoryCol");
-const aiHistorySearch = document.getElementById("aiHistorySearch");
 const aiToggleHistoryBtn = document.getElementById("aiToggleHistoryBtn");
 const AI_API_URL = "https://ihu.layero.app/api/chat";
 
@@ -226,7 +225,7 @@ document.querySelectorAll(".modal-overlay").forEach((overlay) => {
 // ============ ИИ-ПОМОЩНИК ============
 let aiChats = [];
 let currentAiChatId = null;
-let aiHistoryFilter = "";
+let aiHistoryHidden = false;
 
 function loadAiChats() {
   try { aiChats = JSON.parse(localStorage.getItem("oge_ai_chats")) || []; } catch (e) { aiChats = []; }
@@ -244,25 +243,15 @@ function getCurrentAiChat() {
   return aiChats.find(c => c.id === currentAiChatId) || aiChats[0];
 }
 
+// Лимит: можно создать новый чат, только если нет пустого чата (без сообщений)
+function canCreateNewChat() {
+  return !aiChats.some(c => !c.messages || c.messages.length === 0);
+}
+
 function renderAiHistory() {
   aiHistory.innerHTML = "";
-  const q = aiHistoryFilter.trim().toLowerCase();
 
-  const filtered = aiChats.filter(chat => {
-    if (!q) return true;
-    const firstUser = chat.messages.find(m => m.role === "user");
-    const title = firstUser ? firstUser.content.toLowerCase() : "новый чат";
-    return title.includes(q);
-  });
-
-  if (!filtered.length) {
-    const empty = document.createElement("div");
-    empty.style.cssText = "font-size:12px; color:var(--text-muted); padding:6px 4px;";
-    empty.textContent = "Ничего не найдено";
-    aiHistory.appendChild(empty);
-  }
-
-  filtered.forEach(chat => {
+  aiChats.forEach(chat => {
     const item = document.createElement("div");
     item.className = "ai-history-item" + (chat.id === currentAiChatId ? " active" : "");
 
@@ -306,7 +295,15 @@ function renderAiHistory() {
   const newBtn = document.createElement("button");
   newBtn.className = "ai-new-chat-btn";
   newBtn.textContent = "+ Новый чат";
+  const canCreate = canCreateNewChat();
+  newBtn.disabled = !canCreate;
+  if (!canCreate) {
+    newBtn.title = "Сначала напишите сообщение в текущем пустом чате или удалите его";
+  } else {
+    newBtn.title = "Создать новый чат";
+  }
   newBtn.addEventListener("click", () => {
+    if (!canCreateNewChat()) return;
     const chat = { id: Date.now().toString(), messages: [] };
     aiChats.push(chat);
     currentAiChatId = chat.id;
@@ -354,13 +351,10 @@ aiBtn.addEventListener("click", () => {
 });
 aiBackBtn.addEventListener("click", hideAiPanel);
 
-aiHistorySearch.addEventListener("input", () => {
-  aiHistoryFilter = aiHistorySearch.value;
-  renderAiHistory();
-});
-
 aiToggleHistoryBtn.addEventListener("click", () => {
-  aiHistoryCol.classList.toggle("hidden");
+  aiHistoryHidden = !aiHistoryHidden;
+  aiHistoryCol.classList.toggle("hidden", aiHistoryHidden);
+  aiToggleHistoryBtn.textContent = aiHistoryHidden ? "▶" : "◀";
 });
 
 function appendAiMessage(role, text) {
