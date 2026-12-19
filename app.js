@@ -10,6 +10,14 @@ const infoModal = document.getElementById("infoModal");
 const helpModal = document.getElementById("helpModal");
 const settingsModal = document.getElementById("settingsModal");
 
+// ИИ-элементы
+const aiBtn = document.getElementById("aiBtn");
+const aiPanel = document.getElementById("aiPanel");
+const aiChat = document.getElementById("aiChat");
+const aiInput = document.getElementById("aiInput");
+const aiSendBtn = document.getElementById("aiSendBtn");
+const AI_API_URL = "https://ihu.layero.app/api/chat";
+
 // ============ НАСТРОЙКИ ============
 const colorPicker = document.getElementById("colorPicker");
 const radiusSlider = document.getElementById("radiusSlider");
@@ -46,11 +54,9 @@ function applySettings() {
   radiusSlider.value = currentRadius;
   radiusValue.textContent = currentRadius;
 
-  // Запуск фона с переданным цветом
   if (typeof setBackground === "function") setBackground(currentBg, currentColor);
 }
 
-// Слушатели
 themeOptions.forEach(opt => {
   opt.addEventListener("click", () => {
     currentTheme = opt.dataset.theme;
@@ -79,7 +85,6 @@ radiusSlider.addEventListener("input", (e) => {
   applySettings();
 });
 
-
 // ============ РЕНДЕР СПИСКА И ТЕМ ============
 function renderSubjects(list) {
   subjectsListEl.innerHTML = "";
@@ -100,13 +105,13 @@ function renderSubjects(list) {
     groupsWrap.className = "topics-list";
 
     if (subject.topics) {
-       subject.topics.forEach((topic) => {
-          const t = document.createElement("div");
-          t.className = "topic-item";
-          t.textContent = topic.title;
-          t.addEventListener("click", () => openTopic(subject.name, "", topic));
-          groupsWrap.appendChild(t);
-       });
+      subject.topics.forEach((topic) => {
+        const t = document.createElement("div");
+        t.className = "topic-item";
+        t.textContent = topic.title;
+        t.addEventListener("click", () => openTopic(subject.name, "", topic));
+        groupsWrap.appendChild(t);
+      });
     } else if (subject.groups) {
       subject.groups.forEach((group) => {
         if (group.topics) {
@@ -153,6 +158,10 @@ function renderSubjects(list) {
 }
 
 function openTopic(subjectName, groupName, topic) {
+  // Скрываем ИИ-панель, если была открыта
+  if (aiPanel) aiPanel.style.display = "none";
+  if (contentInnerEl) contentInnerEl.style.display = "";
+
   contentInnerEl.innerHTML = `
     <div class="topic-content">
       <h2>${topic.title}</h2>
@@ -180,6 +189,10 @@ function openTopic(subjectName, groupName, topic) {
 }
 
 backBtn.addEventListener("click", () => {
+  if (aiPanel && aiPanel.style.display === "block") {
+    hideAiPanel();
+    return;
+  }
   if (document.body.classList.contains("topic-open")) {
     document.body.classList.remove("topic-open");
     return;
@@ -205,279 +218,8 @@ searchInput.addEventListener("input", () => {
         (t.content || []).some(f => [f.name, f.value, f.unit].join(" ").toLowerCase().includes(q))
       );
       if (matched.length || matchedSubject) {
-         filtered.push({ ...subject, topics: matchedSubject ? subject.topics : matched });
-         hasMatchedTopics = true;
+        filtered.push({ ...subject, topics: matchedSubject ? subject.topics : matched });
+        hasMatchedTopics = true;
       }
     } else if (subject.groups) {
-      const newGroups = subject.groups.map((group) => {
-        const matchedTopics = group.topics.filter((t) => {
-          const inTitle = t.title.toLowerCase().includes(q);
-          const inContent = (t.content || []).some((f) =>
-            [f.name, f.value, f.unit].join(" ").toLowerCase().includes(q)
-          );
-          return inTitle || inContent;
-        });
-        if (matchedTopics.length > 0) hasMatchedTopics = true;
-        return { ...group, topics: matchedSubject ? group.topics : matchedTopics };
-      });
-
-      if (matchedSubject || hasMatchedTopics) {
-        filtered.push({ ...subject, groups: matchedSubject ? subject.groups : newGroups.filter(g => g.topics.length > 0) });
-      }
-    }
-  });
-  renderSubjects(filtered);
-});
-
-// Модалки
-infoBtn.addEventListener("click", () => infoModal.classList.add("show"));
-helpBtn.addEventListener("click", () => helpModal.classList.add("show"));
-settingsBtn.addEventListener("click", () => settingsModal.classList.add("show"));
-
-document.querySelectorAll(".modal-close").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.getElementById(btn.dataset.close).classList.remove("show");
-  });
-});
-
-document.querySelectorAll(".modal-overlay").forEach((overlay) => {
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) overlay.classList.remove("show");
-  });
-});
-
-// Переводчик
-function initTranslator() {
-  const oldBox = document.getElementById("translatorBox");
-  if (oldBox) oldBox.remove();
-
-  const container = document.querySelector(".topic-content");
-  if (!container) return;
-
-  const box = document.createElement("div");
-  box.id = "translatorBox";
-  box.style.cssText = `
-    background: var(--bg-panel);
-    border: 2px solid var(--neon-blue);
-    border-radius: 14px;
-    padding: 18px;
-    margin-top: 24px;
-  `;
-
-  box.innerHTML = `
-    <h3 style="color:var(--neon-blue); margin-bottom:10px; font-size:18px;">🔤 Быстрый перевод</h3>
-    <p style="color:var(--text-muted); font-size:13px; margin-bottom:10px;">Введи слово или фразу — получишь перевод (работает в обе стороны).</p>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-      <input id="translateInput" type="text" placeholder="Например: depend on"
-        style="flex:1; min-width:180px; padding:10px 14px; border:1px solid var(--border-soft); border-radius:10px; font-size:15px; outline:none; background:var(--bg-main); color:var(--text-main);">
-      <button id="translateBtn"
-        style="padding:10px 20px; background:var(--neon-blue); color:#fff; border:none; border-radius:10px; font-weight:600; cursor:pointer;">
-        Перевести
-      </button>
-    </div>
-    <div id="translateResult" style="margin-top:14px; font-size:16px; color:var(--text-main); min-height:24px;"></div>
-  `;
-
-  container.appendChild(box);
-
-  const input = document.getElementById("translateInput");
-  const btn = document.getElementById("translateBtn");
-  const result = document.getElementById("translateResult");
-
-  async function doTranslate() {
-    const text = input.value.trim();
-    if (!text) return;
-
-    result.textContent = "Перевод...";
-    result.style.color = "var(--text-muted)";
-
-    try {
-           const hasCyrillic = /[а-яё]/i.test(text);
-      // Если текст на русском — переводим на язык текущего предмета
-      // Если текст не на русском — переводим на русский
-      let targetLang = "ru";
-      if (hasCyrillic) {
-        if (subjectName === "Немецкий язык") targetLang = "de";
-        else targetLang = "en"; // по умолчанию английский
-      }
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
-      const response = await fetch(url);
-      const data = await response.json();
-
-      if (data && data[0] && data[0][0] && data[0][0][0]) {
-        result.textContent = data[0][0][0];
-        result.style.color = "var(--text-main)";
-      } else {
-        result.textContent = "Не удалось перевести.";
-        result.style.color = "#dc2626";
-      }
-    } catch (e) {
-      result.textContent = "Ошибка соединения.";
-      result.style.color = "#dc2626";
-    }
-  }
-
-  btn.addEventListener("click", doTranslate);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") doTranslate();
-  });
-}
-
-// ============ ДВИЖОК АНИМАЦИИ ФОНА (CANVAS) ============
-const canvas = document.getElementById("bgCanvas");
-const ctx = canvas.getContext("2d");
-let animId = null;
-let particles = [];
-let snowCaps = []; // шапки снега на элементах
-
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  if (currentBg === "blood") buildSnowCover();
-}
-window.addEventListener("resize", resizeCanvas);
-resizeCanvas();
-
-// Хелпер: hex → "r, g, b"
-function hexToRgb(hex) {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result
-    ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`
-    : "0, 51, 255";
-}
-
-// Собираем «шапки» снега по верхним границам кнопок/панелей
-function buildSnowCover() {
-  snowCaps = [];
-  const targets = document.querySelectorAll(
-    ".subject-title, .topic-item, .group-title, button, .btn, .modal-content, .welcome-title"
-  );
-  targets.forEach((el) => {
-    const r = el.getBoundingClientRect();
-    if (r.width < 24 || r.height < 12) return;
-    const capCount = Math.max(3, Math.round(r.width / 26));
-    for (let i = 0; i < capCount; i++) {
-      snowCaps.push({
-        x: r.left + (r.width / capCount) * (i + 0.5),
-        y: r.top,
-        r: 5 + Math.random() * 5,
-        phase: Math.random() * Math.PI * 2,
-      });
-    }
-  });
-}
-
-function setBackground(type, color) {
-  cancelAnimationFrame(animId);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  particles = [];
-  snowCaps = [];
-
-  const rgbColor = hexToRgb(color);
-
-  if (type === "none") return;
-
-  // -------- ПОЛОСЫ: непрозрачные --------
-  if (type === "stripes") {
-    const drawStripes = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = `rgba(${rgbColor}, 1)`;
-      ctx.lineWidth = 15;
-      const time = Date.now() / 50;
-
-      for (let i = -canvas.height; i < canvas.width + canvas.height; i += 150) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.bezierCurveTo(
-          i + Math.sin(time + i) * 100, canvas.height / 3,
-          i + Math.cos(time + i) * 100, (canvas.height / 3) * 2,
-          i, canvas.height
-        );
-        ctx.stroke();
-      }
-      animId = requestAnimationFrame(drawStripes);
-    };
-    drawStripes();
-  }
-
-  // -------- ДОЖДЬ: крупнее и непрозрачный --------
-  if (type === "rain") {
-    for (let i = 0; i < 100; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        len: Math.random() * 30 + 25,
-        speed: Math.random() * 7 + 7,
-        width: Math.random() * 2 + 2.5,
-      });
-    }
-    const drawRain = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = `rgba(${rgbColor}, 1)`;
-      ctx.beginPath();
-      particles.forEach((p) => {
-        ctx.lineWidth = p.width;
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x, p.y + p.len);
-        p.y += p.speed;
-        if (p.y > canvas.height) {
-          p.y = -p.len;
-          p.x = Math.random() * canvas.width;
-        }
-      });
-      ctx.stroke();
-      animId = requestAnimationFrame(drawRain);
-    };
-    drawRain();
-  }
-
-  // -------- СНЕГ (вместо «крови») --------
-  if (type === "blood") {
-    // Снежинки, падающие сверху
-    for (let i = 0; i < 120; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * -canvas.height,
-        r: Math.random() * 2.5 + 1.5,
-        speed: Math.random() * 0.8 + 0.4,
-        drift: (Math.random() - 0.5) * 0.6,
-        phase: Math.random() * Math.PI * 2,
-      });
-    }
-    buildSnowCover();
-
-    const drawSnow = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // 1) Лежащий снег (шапки на кнопках/панелях)
-      ctx.fillStyle = `rgba(${rgbColor}, 0.95)`;
-      snowCaps.forEach((cap) => {
-        const wobble = Math.sin(Date.now() / 800 + cap.phase) * 0.6;
-        ctx.beginPath();
-        ctx.arc(cap.x, cap.y + wobble, cap.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // 2) Падающие снежинки
-      ctx.fillStyle = `rgba(${rgbColor}, 1)`;
-      particles.forEach((p) => {
-        p.y += p.speed;
-        p.x += p.drift + Math.sin(Date.now() / 600 + p.phase) * 0.4;
-        if (p.y > canvas.height + 5) {
-          p.y = -5;
-          p.x = Math.random() * canvas.width;
-        }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      animId = requestAnimationFrame(drawSnow);
-    };
-    drawSnow();
-  }
-}
-
-// ============ СТАРТ ============
-applySettings();
-renderSubjects(subjectsData);
+      const newGroups = subject.groups.map
