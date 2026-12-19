@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Формулы ОГЭ — Справочник</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -34,14 +34,20 @@
     </div>
 
     <div class="ai-panel" id="aiPanel" style="display:none;">
-      <div class="ai-layout">
-        <div class="ai-history-col">
+      <div class="ai-layout" id="aiLayout">
+        <div class="ai-history-col" id="aiHistoryCol">
           <button class="ai-back-btn" id="aiBackBtn" title="Назад к сборнику">← К сборнику</button>
           <div class="ai-history-title">История</div>
+          <div class="ai-history-search-wrap">
+            <input type="text" id="aiHistorySearch" placeholder="Поиск по истории..." autocomplete="off" />
+          </div>
           <div class="ai-history" id="aiHistory"></div>
         </div>
 
         <div class="ai-main-col">
+          <div class="ai-main-topbar">
+            <button class="ai-toggle-history-btn" id="aiToggleHistoryBtn" title="Скрыть/показать историю">☰ История</button>
+          </div>
           <div class="ai-chat" id="aiChat"></div>
           <div class="ai-input-bar">
             <input type="text" id="aiInput" placeholder="Например: объясни теорему Пифагора..." autocomplete="off" />
@@ -74,6 +80,8 @@
         <li>Нажмите на подраздел, чтобы раскрыть темы.</li>
         <li>Выберите тему — появятся формулы.</li>
         <li>Нажмите 🤖 — откроется ИИ-помощник.</li>
+        <li>В ИИ-режиме слева — история чатов (можно искать и удалять).</li>
+        <li>Кнопка «☰ История» скрывает/показывает колонку истории.</li>
       </ul>
       <button class="modal-close" data-close="helpModal">Закрыть</button>
     </div>
